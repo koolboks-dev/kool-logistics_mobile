@@ -36,6 +36,9 @@ export function normalizeApiBase(baseUrl?: string): string {
 
 export const API_BASE_URL = normalizeApiBase(process.env.EXPO_PUBLIC_API_BASE_URL);
 
+/** CRM API base URL for synced driver ratings & vendor services. */
+export const CRM_API_BASE_URL = normalizeApiBase(process.env.EXPO_PUBLIC_CRM_API_BASE_URL || 'http://127.0.0.1:8000');
+
 /** The API origin (no `/api/v1`) — socket.io connects here. */
 export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1$/, '');
 

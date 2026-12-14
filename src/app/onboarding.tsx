@@ -31,7 +31,16 @@ import { Layout, Radius, Spacing, useTheme } from '@/theme';
 
 const AVATAR = 72;
 
-const STEPS = ['Personal Details', 'Identification', 'Vehicle Information', 'Work Preferences', 'Payment Details'] as const;
+const STEPS = ['Rider / Driver Details', 'Vehicle & ID', 'Schedule & Payout'] as const;
+const VEHICLE_CATEGORIES = [
+  'Motorbike / Dispatch Bike',
+  'Sedan / Saloon Car',
+  'Mini Van / Hiace',
+  'Cold-Chain / Freezer Van',
+  'Pickup Truck',
+  'Box Truck (3–5 Ton)',
+  'Heavy Truck (10+ Ton)',
+];
 
 type Form = {
   photo: string;
@@ -46,6 +55,7 @@ type Form = {
   idExpiry: string;
   idDocs: string[];
   vehicleType: string;
+  fleetCapacity: string;
   brand: string;
   model: string;
   plate: string;
@@ -84,6 +94,7 @@ function fromProfile(r: RiderProfile | undefined): Form {
     idExpiry: r?.id_expiry ?? '',
     idDocs: asList(r?.documents?.id_documents),
     vehicleType: r?.vehicle_type ?? '',
+    fleetCapacity: '1',
     brand: r?.vehicle_brand ?? '',
     model: r?.vehicle_model ?? '',
     plate: r?.vehicle_registration ?? '',
@@ -140,75 +151,63 @@ export default function Onboarding() {
   const hasIdNumber = Boolean(rider?.id_number_last4);
   const hasAccount = Boolean(rider?.bank_account_last4);
 
-  /** Required fields per step → error messages. */
+  /** Streamlined 3-step validation: only Full Name, State, and Vehicle Category/Type are mandatory. */
   function validate(s: number): Partial<Record<keyof Form, string>> {
     const e: Partial<Record<keyof Form, string>> = {};
     if (s === 0) {
       if (f.fullName.trim().split(/\s+/).length < 2) e.fullName = 'Enter your first and last name';
-      if (!f.dob) e.dob = 'Select your date of birth';
-      if (!f.address.trim()) e.address = 'Enter your home address';
       if (!f.state) e.state = 'Select your state';
       if (f.emergencyPhone && f.emergencyPhone.replace(/\D/g, '').length < 7) e.emergencyPhone = 'Enter a valid phone number';
     }
     if (s === 1) {
-      if (!f.idType) e.idType = 'Select an ID type';
-      if (!f.idNumber.trim() && !hasIdNumber) e.idNumber = 'Enter your ID number';
+      if (!f.vehicleType.trim()) e.vehicleType = 'Select your vehicle category';
       if (f.idExpiry && f.idExpiry < localISODate(new Date())) e.idExpiry = 'This ID has expired — use a valid ID or pick a future date';
     }
     if (s === 2) {
-      if (!f.vehicleType.trim()) e.vehicleType = 'Enter your vehicle type';
-      if (!f.plate.trim()) e.plate = 'Enter your plate number';
-    }
-    if (s === 3 && f.hours === FLEXIBLE_HOURS && (!f.hoursFrom || !f.hoursTo)) e.hours = 'Choose a start and end time';
-    if (s === 4) {
-      if (!f.bank) e.bank = 'Select your bank';
+      if (f.hours === FLEXIBLE_HOURS && (!f.hoursFrom || !f.hoursTo)) e.hours = 'Choose a start and end time';
       if (f.accountNumber && !/^\d{10}$/.test(f.accountNumber)) e.accountNumber = 'Account number must be 10 digits';
-      else if (!f.accountNumber && !hasAccount) e.accountNumber = 'Enter your account number';
     }
     return e;
   }
 
-  /** The fields one step sends to the backend. */
+  /** The fields one step sends to the backend (3 streamlined steps). */
   function bodyFor(s: number): RiderOnboardingBody {
     const opt = (v: string) => v.trim() || undefined;
     if (s === 0)
       return {
         full_name: f.fullName.trim(),
         photo_url: opt(f.photo),
-        date_of_birth: f.dob,
-        residential_address: f.address.trim(),
-        service_states: [f.state],
-        emergency_contact_name: f.emergencyName.trim(),
-        emergency_contact_phone: f.emergencyPhone.trim(),
+        date_of_birth: opt(f.dob),
+        residential_address: opt(f.address),
+        service_states: f.state ? [f.state] : undefined,
+        emergency_contact_name: opt(f.emergencyName),
+        emergency_contact_phone: opt(f.emergencyPhone),
       };
-    if (s === 1)
-      return {
-        id_type: f.idType,
-        id_number: opt(f.idNumber),
-        id_expiry: opt(f.idExpiry),
-        documents: f.idDocs.length ? { id_documents: f.idDocs } : undefined,
-      };
-    if (s === 2)
+    if (s === 1) {
+      const docs: Record<string, string[]> = {};
+      if (f.idDocs.length) docs.id_documents = f.idDocs;
+      if (f.vehicleImages.length) docs.vehicle_image = f.vehicleImages;
       return {
         vehicle_type: f.vehicleType.trim(),
-        vehicle_brand: f.brand.trim(),
-        vehicle_model: f.model.trim(),
-        vehicle_registration: f.plate.trim().toUpperCase(),
-        vehicle_color: f.color.trim(),
-        documents: f.vehicleImages.length ? { vehicle_image: f.vehicleImages } : undefined,
+        vehicle_brand: opt(f.brand),
+        vehicle_model: opt(f.model) || (Number(f.fleetCapacity) > 1 ? `Fleet (${f.fleetCapacity} vehicles)` : undefined),
+        vehicle_registration: opt(f.plate)?.toUpperCase(),
+        vehicle_color: opt(f.color),
+        id_type: opt(f.idType),
+        id_number: opt(f.idNumber),
+        id_expiry: opt(f.idExpiry),
+        documents: Object.keys(docs).length ? docs : undefined,
       };
-    if (s === 3)
-      return {
-        rider_type: f.riderType,
-        service_cities: f.zones,
-        working_hours: formatWorkingHours(f.hours, f.hoursFrom, f.hoursTo),
-        availability_schedule: f.availability,
-      };
+    }
     return {
-      bank_name: f.bank,
-      bank_account_name: f.accountName.trim(),
+      rider_type: opt(f.riderType),
+      service_cities: f.zones.length ? f.zones : undefined,
+      working_hours: opt(formatWorkingHours(f.hours, f.hoursFrom, f.hoursTo)),
+      availability_schedule: opt(f.availability),
+      bank_name: opt(f.bank),
+      bank_account_name: opt(f.accountName),
       bank_account_number: opt(f.accountNumber),
-      payout_method: f.payout,
+      payout_method: opt(f.payout),
     };
   }
 
@@ -307,10 +306,8 @@ export default function Onboarding() {
             <Text variant="title">{STEPS[step]}</Text>
             <Text variant="caption" tone="secondary">
               {step === 0 && 'Tell us about yourself so logistics can verify you.'}
-              {step === 1 && 'Your ID is kept encrypted and only used to verify you.'}
-              {step === 2 && 'The vehicle you deliver with.'}
-              {step === 3 && 'Where and when you prefer to work.'}
-              {step === 4 && 'Where we send your earnings.'}
+              {step === 1 && 'Your vehicle category, fleet size, and optional ID.'}
+              {step === 2 && 'Optional work schedule and payout bank details.'}
             </Text>
           </View>
 
@@ -354,9 +351,9 @@ export default function Onboarding() {
                   onChangeText={(t) => set('fullName', t)}
                   error={errors.fullName}
                 />
-                <DateField label="Date of birth" value={f.dob} onChange={(v) => set('dob', v)} error={errors.dob} years="past" />
+                <DateField label="Date of birth (optional)" value={f.dob} onChange={(v) => set('dob', v)} error={errors.dob} years="past" />
                 <Input
-                  label="Home address"
+                  label="Home address (optional)"
                   placeholder="Where you live"
                   leftIcon="location-outline"
                   value={f.address}
@@ -386,24 +383,50 @@ export default function Onboarding() {
 
             {step === 1 && (
               <>
-                <Field error={errors.idType}>
-                  <Select label="ID type" placeholder="Select ID type" options={toOptions(ID_TYPES)} value={f.idType} onChange={(v) => set('idType', v)} />
+                <Field error={errors.vehicleType}>
+                  <Select
+                    label="Vehicle category *"
+                    placeholder="Select vehicle category"
+                    options={toOptions(VEHICLE_CATEGORIES)}
+                    value={f.vehicleType}
+                    onChange={(v) => set('vehicleType', v)}
+                  />
                 </Field>
                 <Input
-                  label="ID number"
-                  placeholder={hasIdNumber ? `Saved (ends in ${rider?.id_number_last4}) — type to replace` : 'Enter your ID number'}
+                  label="Fleet capacity (number of vehicles)"
+                  placeholder="1"
+                  keyboardType="number-pad"
+                  maxLength={3}
+                  value={f.fleetCapacity}
+                  onChangeText={(t) => set('fleetCapacity', t.replace(/\D/g, '') || '1')}
+                />
+                <Input
+                  label="Plate number (optional)"
+                  placeholder="e.g. LSR 482 KJ"
+                  autoCapitalize="characters"
+                  maxLength={40}
+                  value={f.plate}
+                  onChangeText={(t) => set('plate', t.toUpperCase())}
+                  error={errors.plate}
+                />
+                <Input label="Brand (optional)" placeholder="e.g. Honda, Toyota" maxLength={60} value={f.brand} onChangeText={(t) => set('brand', t)} />
+                <Input label="Model (optional)" placeholder="e.g. Ace 125, Hiace" maxLength={60} value={f.model} onChangeText={(t) => set('model', t)} />
+                <PhotoList
+                  label="Vehicle photo (optional)"
+                  urls={f.vehicleImages}
+                  busy={uploading === 'vehicleImages'}
+                  onAdd={(src) => void pickPhoto('vehicleImages', src)}
+                  onRemove={(u) => set('vehicleImages', f.vehicleImages.filter((x) => x !== u))}
+                />
+                <Select label="ID type (optional)" placeholder="Select ID type" options={toOptions(ID_TYPES)} value={f.idType} onChange={(v) => set('idType', v)} />
+                <Input
+                  label="ID / NIN number (optional)"
+                  placeholder={hasIdNumber ? `Saved (ends in ${rider?.id_number_last4}) — type to replace` : 'Optional — can be added later'}
                   leftIcon="card-outline"
                   autoCapitalize="characters"
                   value={f.idNumber}
                   onChangeText={(t) => set('idNumber', t)}
                   error={errors.idNumber}
-                />
-                <DateField
-                  label="ID expiry date (optional)"
-                  value={f.idExpiry}
-                  onChange={(v) => set('idExpiry', v)}
-                  error={errors.idExpiry}
-                  years="future"
                 />
                 <PhotoList
                   label="Photo of your ID (optional)"
@@ -417,43 +440,10 @@ export default function Onboarding() {
 
             {step === 2 && (
               <>
-                <Input
-                  label="Vehicle type"
-                  placeholder="e.g. Bike, Car, Van"
-                  leftIcon="bicycle-outline"
-                  maxLength={40}
-                  value={f.vehicleType}
-                  onChangeText={(t) => set('vehicleType', t)}
-                  error={errors.vehicleType}
-                />
-                <Input label="Brand (optional)" placeholder="e.g. Honda, Toyota" maxLength={60} value={f.brand} onChangeText={(t) => set('brand', t)} />
-                <Input label="Model (optional)" placeholder="e.g. Ace 125, Corolla" maxLength={60} value={f.model} onChangeText={(t) => set('model', t)} />
-                <Input
-                  label="Plate number"
-                  placeholder="e.g. LSR 482 KJ"
-                  autoCapitalize="characters"
-                  maxLength={40}
-                  value={f.plate}
-                  onChangeText={(t) => set('plate', t.toUpperCase())}
-                  error={errors.plate}
-                />
-                <Input label="Colour (optional)" placeholder="e.g. Red" maxLength={40} value={f.color} onChangeText={(t) => set('color', t)} />
-                <PhotoList
-                  label="Vehicle photo (optional)"
-                  urls={f.vehicleImages}
-                  busy={uploading === 'vehicleImages'}
-                  onAdd={(src) => void pickPhoto('vehicleImages', src)}
-                  onRemove={(u) => set('vehicleImages', f.vehicleImages.filter((x) => x !== u))}
-                />
-              </>
-            )}
-
-            {step === 3 && (
-              <>
-                <Select label="Rider type" placeholder="Select type" options={toOptions(RIDER_TYPES)} value={f.riderType} onChange={(v) => set('riderType', v)} />
+                <Select label="Rider / Driver type (optional)" placeholder="Select type" options={toOptions(['Koolboks Rider / Driver', 'External Partner Driver', ...RIDER_TYPES])} value={f.riderType} onChange={(v) => set('riderType', v)} />
                 <View style={{ gap: Spacing.sm }}>
                   <Text variant="caption" tone="secondary">
-                    Delivery zones
+                    Delivery zones (optional)
                   </Text>
                   <ChipGroup>
                     {ZONES.map((z) => (
@@ -466,8 +456,15 @@ export default function Onboarding() {
                     ))}
                   </ChipGroup>
                 </View>
+                <Select
+                  label="Availability / Schedule (optional)"
+                  placeholder="Full-time, part-time, weekends..."
+                  options={toOptions(AVAILABILITY)}
+                  value={f.availability}
+                  onChange={(v) => set('availability', v)}
+                />
                 <Field error={errors.hours}>
-                  <Select label="Preferred working hours" placeholder="Select hours" options={toOptions(HOURS)} value={f.hours} onChange={(v) => set('hours', v)} />
+                  <Select label="Preferred working hours (optional)" placeholder="Select hours" options={toOptions(HOURS)} value={f.hours} onChange={(v) => set('hours', v)} />
                 </Field>
                 {f.hours === FLEXIBLE_HOURS && (
                   <View style={styles.twoCol}>
@@ -497,24 +494,10 @@ export default function Onboarding() {
                     </View>
                   </View>
                 )}
-                <Select
-                  label="Availability"
-                  placeholder="Select availability"
-                  options={toOptions(AVAILABILITY)}
-                  value={f.availability}
-                  onChange={(v) => set('availability', v)}
-                />
-              </>
-            )}
-
-            {step === 4 && (
-              <>
-                <Field error={errors.bank}>
-                  <Select label="Bank" placeholder="Select your bank" options={toOptions(BANKS)} value={f.bank} onChange={(v) => set('bank', v)} />
-                </Field>
-                <Input label="Account name" placeholder="Name on the account" value={f.accountName} onChangeText={(t) => set('accountName', t)} />
+                <Select label="Bank (optional)" placeholder="Select your bank" options={toOptions(BANKS)} value={f.bank} onChange={(v) => set('bank', v)} />
+                <Input label="Account name (optional)" placeholder="Name on the account" value={f.accountName} onChangeText={(t) => set('accountName', t)} />
                 <Input
-                  label="Account number"
+                  label="Account number (optional)"
                   placeholder={hasAccount ? `Saved (ends in ${rider?.bank_account_last4}) — type to replace` : '10-digit account number'}
                   leftIcon="card-outline"
                   keyboardType="number-pad"
@@ -523,7 +506,7 @@ export default function Onboarding() {
                   onChangeText={(t) => set('accountNumber', t.replace(/\D/g, ''))}
                   error={errors.accountNumber}
                 />
-                <Select label="Payout method" placeholder="Select payout" options={toOptions(PAYOUT)} value={f.payout} onChange={(v) => set('payout', v)} />
+                <Select label="Payout method (optional)" placeholder="Select payout" options={toOptions(PAYOUT)} value={f.payout} onChange={(v) => set('payout', v)} />
               </>
             )}
           </Animated.View>

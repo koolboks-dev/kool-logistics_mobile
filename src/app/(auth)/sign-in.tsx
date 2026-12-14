@@ -17,6 +17,20 @@ import { useSession } from "@/store/session";
 import { Layout, LogoRatio, Spacing, useTheme } from "@/theme";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^\+?\d[\d\s-]{6,16}$/;
+
+function normalizeIdentifier(raw: string): string {
+  const s = raw.trim();
+  if (EMAIL_RE.test(s)) return s.toLowerCase();
+  const digits = s.replace(/\D/g, "");
+  if (digits.startsWith("0") && digits.length === 11) {
+    return `rider.234${digits.slice(1)}@koollogistics.local`;
+  }
+  if (digits.length >= 10) {
+    return `rider.${digits}@koollogistics.local`;
+  }
+  return s;
+}
 
 export default function SignIn() {
   const router = useRouter();
@@ -40,8 +54,9 @@ export default function SignIn() {
   const submit = async () => {
     let ok = true;
 
-    if (!EMAIL_RE.test(email.trim())) {
-      setEmailError("Enter a valid email address");
+    const trimmed = email.trim();
+    if (!EMAIL_RE.test(trimmed) && !PHONE_RE.test(trimmed)) {
+      setEmailError("Enter a valid phone number or email address");
       ok = false;
     }
     if (password.length < 4) {
@@ -53,7 +68,7 @@ export default function SignIn() {
     setBusy(true);
     clearNotice();
     try {
-      const res = await signIn(email.trim(), password);
+      const res = await signIn(normalizeIdentifier(trimmed), password);
       setBusy(false);
       if (!res.ok) {
         toast.show(res.message, "error");
@@ -100,7 +115,7 @@ export default function SignIn() {
           <Animated.View>
             <Text variant="title">Hi there</Text>
             <Text variant="caption" tone="secondary">
-              Sign in with your Koolboks rider account
+              Sign in with your Koolboks Rider / Driver phone or email
             </Text>
           </Animated.View>
 
@@ -122,12 +137,12 @@ export default function SignIn() {
 
           <Animated.View style={styles.form}>
             <Input
-              label="Email"
-              placeholder="Enter your email"
-              leftIcon="mail-outline"
-              keyboardType="email-address"
+              label="Phone number or email"
+              placeholder="e.g. 0801 234 5678 or name@email.com"
+              leftIcon="call-outline"
+              keyboardType="default"
               autoCapitalize="none"
-              autoComplete="email"
+              autoComplete="username"
               autoCorrect={false}
               value={email}
               onChangeText={(t) => {
@@ -178,7 +193,7 @@ export default function SignIn() {
               <Text variant="caption" tone="secondary">
                 New to Koolboks?{" "}
                 <Text variant="caption" tone="brand">
-                  Create a rider account
+                  Create a rider / driver account
                 </Text>
               </Text>
             </Pressable>
