@@ -10,7 +10,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://kool-backend-node-frankfurt.onrender.com"
+        "EXPO_PUBLIC_API_BASE_URL": "https://kool-backend-node-frankfurt.onrender.com",
+        "EXPO_PUBLIC_CRM_API_BASE_URL": "https://koolboks-sales-crm-api-frankfurt.onrender.com"
       }
     },
     "production": {
@@ -18,7 +19,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://kool-backend-node-frankfurt.onrender.com"
+        "EXPO_PUBLIC_API_BASE_URL": "https://kool-backend-node-frankfurt.onrender.com",
+        "EXPO_PUBLIC_CRM_API_BASE_URL": "https://koolboks-sales-crm-api-frankfurt.onrender.com"
       }
     }
   },
