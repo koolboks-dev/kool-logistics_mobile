@@ -7,7 +7,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/order/:id", "destination": "/order/[id].html" }
+    { "source": "/order/:id", "destination": "/order/%5Bid%5D" }
   ],
   "headers": [
     {
