@@ -59,3 +59,27 @@ Join our community of developers creating universal apps.
 # kool-logistics_mobile
 # kool-logistics_mobile
 # kool-logistics_mobile
+
+## Web app (installable, deployed on Vercel)
+
+The same code runs as a web app that installs to the phone's home screen (PWA).
+
+- `src/app/+html.tsx`: the page head. Links the manifest, adds iOS home-screen tags, registers the service worker and adds mobile-app CSS.
+- `public/manifest.json`, `public/icons/`, `public/sw.js`: install info, icons and offline caching.
+- `vercel.json`: the build command (`npx expo export --platform web`), the `dist` output and the `/order/:id` rewrite.
+
+Build and try it locally:
+
+```sh
+npx expo export --platform web
+npx serve dist
+```
+
+Deploy: import this folder (`kool-logistics_mobile`) into Vercel as its **Root Directory**. vercel.json supplies the rest. Under Settings → Environment Variables, set:
+
+- `EXPO_PUBLIC_API_BASE_URL` = `https://kool-backend-node-frankfurt.onrender.com`
+- `EXPO_PUBLIC_CRM_API_BASE_URL` = the CRM API URL (used by the delivery rating screen)
+
+These are baked in at build time, so redeploy after changing them. The backend must accept the Vercel domain in CORS (`CORS_ALLOWED_ORIGINS`, or `CORS_ALLOW_ALL_ORIGINS=true`).
+
+To install: open the URL on the phone. On Android Chrome, use the menu → **Install app**. On iPhone Safari, use Share → **Add to Home Screen**.
