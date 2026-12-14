@@ -75,7 +75,7 @@ npx expo export --platform web
 npx serve dist
 ```
 
-Deploy: import this folder (`kool-logistics_mobile`) into Vercel as its **Root Directory**. vercel.json supplies the rest. Under Settings → Environment Variables, set:
+Deploy: import the `kool-logistics` GitHub repo into Vercel and keep the default Root Directory (the repo root). vercel.json supplies the build settings, and every push to `main` redeploys. Under Settings → Environment Variables, set:
 
 - `EXPO_PUBLIC_API_BASE_URL` = `https://kool-backend-node-frankfurt.onrender.com`
 - `EXPO_PUBLIC_CRM_API_BASE_URL` = the CRM API URL (used by the delivery rating screen)
