@@ -20,8 +20,8 @@ const MAX_PHOTOS = 3;
 
 /**
  * Pickup check (parcel bookings): before marking a parcel picked up, the
- * rider counts the packages, rates the package and packaging condition and
- * can add photos (optional). A short count or damage needs a note — the
+ * rider counts the packages, rates the package condition (sent as both the
+ * package and packaging condition the API expects) and can add photos (optional). A short count or damage needs a note — the
  * delivery still goes ahead and dispatch is told.
  */
 export function PickupCheckModal({
@@ -43,13 +43,12 @@ export function PickupCheckModal({
   const [advance, { isLoading }] = useAdvanceDeliveryMutation();
   const [count, setCount] = useState(expectedCount != null ? String(expectedCount) : '');
   const [pkg, setPkg] = useState<PackageCondition | null>(null);
-  const [packaging, setPackaging] = useState<PackageCondition | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
   const [uploading, setUploading] = useState(false);
 
   const countOff = expectedCount != null && count !== '' && Number(count) !== expectedCount;
-  const damaged = pkg === 'damaged' || packaging === 'damaged';
+  const damaged = pkg === 'damaged';
   const needsNote = countOff || damaged;
 
   const addPhoto = async () => {
@@ -65,7 +64,7 @@ export function PickupCheckModal({
 
   const submit = async () => {
     if (count === '') return toast.show('Enter how many packages you collected.', 'error');
-    if (!pkg || !packaging) return toast.show('Rate the package and the packaging.', 'error');
+    if (!pkg) return toast.show('Rate the package condition.', 'error');
     if (needsNote && notes.trim().length < 3) {
       return toast.show(countOff ? 'Add a note about the different count.' : 'Add a note describing the damage.', 'error');
     }
@@ -79,7 +78,7 @@ export function PickupCheckModal({
       await advance({
         id: deliveryId,
         target: 'picked_up',
-        body: { pickup: { package_count: Number(count), package_condition: pkg, packaging_condition: packaging, photo_urls: urls, notes: notes.trim() } },
+        body: { pickup: { package_count: Number(count), package_condition: pkg, packaging_condition: pkg, photo_urls: urls, notes: notes.trim() } },
       }).unwrap();
       toast.show(needsNote ? 'Picked up — dispatch has been told about the difference' : 'Picked up', 'success');
       setPhotos([]);
@@ -140,10 +139,6 @@ export function PickupCheckModal({
               Package condition
             </Text>
             {chips(pkg, setPkg)}
-            <Text variant="label" tone="muted">
-              Packaging condition
-            </Text>
-            {chips(packaging, setPackaging)}
 
             <View style={{ gap: Spacing.xs }}>
               <Text variant="label" tone="muted">
