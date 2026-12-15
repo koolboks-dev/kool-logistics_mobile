@@ -11,6 +11,7 @@ import {
   Divider,
   EmptyState,
   FreezerBadge,
+  HeroCard,
   Input,
   ScreenScroll,
   StatusPill,
@@ -22,11 +23,19 @@ import { dropoffAddress, isFreezerDelivery, stageTimeline } from '@/lib/delivery
 import { tokenFromScan } from '@/lib/qr';
 import { apiErrorCode, apiErrorMessage } from '@/store/base-api';
 import { useScanDeliveryMutation, type ScanResult } from '@/store/rider-api';
-import { Spacing } from '@/theme';
+import { FontFamily, Palette, SlateGlass, Spacing, useTheme } from '@/theme';
+import { Glyph } from '@/components/icons/Glyph';
+
+const STEPS = [
+  { title: 'Scan or type the reference', text: 'The QR on the waybill, or the order number on the label.' },
+  { title: 'Check the details', text: 'Pickup store, retailer, address and where it is now.' },
+  { title: 'Open the delivery', text: 'Pick it up, deliver it and take the proof-of-delivery photo.' },
+];
 
 export default function Track() {
   const router = useRouter();
   const toast = useToast();
+  const { colors } = useTheme();
 
   const [scanDelivery, { isLoading: busy }] = useScanDeliveryMutation();
   const [query, setQuery] = useState('');
@@ -67,11 +76,26 @@ export default function Track() {
         if (query.trim()) await track();
       }}
     >
-      <Animated.View style={{ gap: Spacing.base }}>
-        <Text variant="body" tone="secondary">
-          Enter an order number or scan a waybill to verify tracking details.
-        </Text>
+      {/* ---- Hero: scan is the fastest way in ---- */}
+      <HeroCard>
+        <View style={styles.heroTop}>
+          <View style={styles.heroIcon}>
+            <Glyph name="qr-code-outline" size={26} color={Palette.orange} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="subheading" style={{ color: SlateGlass.text }}>
+              Find any delivery
+            </Text>
+            <Text variant="caption" style={{ color: SlateGlass.muted }}>
+              Scan the waybill on the package, or type its order number below.
+            </Text>
+          </View>
+        </View>
+        <Button label="Scan waybill" icon="scan-outline" variant="brand" onPress={() => router.navigate('/(tabs)/scan')} />
+      </HeroCard>
 
+      <Card>
+        <View style={{ gap: Spacing.base }}>
         <Input
           label="Order or Waybill #"
           placeholder="e.g. 100234 or QR token"
@@ -94,7 +118,38 @@ export default function Track() {
           loading={busy}
           onPress={track}
         />
-      </Animated.View>
+        </View>
+      </Card>
+
+      {/* ---- Before the first search: how it works ---- */}
+      {!result && !searched && (
+        <View style={{ gap: Spacing.md }}>
+          <Text variant="label" tone="muted">
+            How it works
+          </Text>
+          <Card>
+            <View style={{ gap: Spacing.base }}>
+              {STEPS.map((step, i) => (
+                <View key={step.title} style={styles.step}>
+                  <View style={[styles.stepNum, { backgroundColor: colors.brandSoft }]}>
+                    <Text variant="label" style={{ color: colors.brandText }}>
+                      {i + 1}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="body" style={{ fontFamily: FontFamily.semibold }}>
+                      {step.title}
+                    </Text>
+                    <Text variant="caption" tone="secondary">
+                      {step.text}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </Card>
+        </View>
+      )}
 
       {result ? (
         <Animated.View style={{ gap: Spacing.md }}>
@@ -174,4 +229,17 @@ export default function Track() {
 
 const styles = StyleSheet.create({
   scroll: { gap: Spacing.xl },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.base },
+  heroIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: SlateGlass.pane,
+    borderWidth: 1,
+    borderColor: SlateGlass.line,
+  },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
+  stepNum: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

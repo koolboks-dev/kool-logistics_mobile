@@ -40,6 +40,12 @@ const registerSw = `
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
 }
+// Account > Install app: keep the browser's one-time install prompt (src/lib/install.ts).
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  window.__kbInstallPrompt = e;
+  window.dispatchEvent(new Event('kb-install-ready'));
+});
 `;
 
 const css = `
@@ -47,4 +53,6 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 input, textarea, select { outline: none !important; box-shadow: none !important; -webkit-appearance: none; appearance: none; }
 input:focus, input:focus-visible, textarea:focus, textarea:focus-visible { outline: none !important; }
 * { -webkit-tap-highlight-color: transparent; }
+/* Glass buttons: the icon sits above the blur layers (GlassSurface.tsx). */
+[data-glass="surface"] > :not([data-glass-layer]) { position: relative; }
 `;

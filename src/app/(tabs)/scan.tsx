@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, Text, useToast } from '@/components/ui';
+import { EmptyState, GlassBackButton, Text, useToast } from '@/components/ui';
 import { pickQrFromLibrary } from '@/lib/qr';
 import { useScanAndOpen } from '@/store/use-scan';
 import { Layout, Spacing, useTheme } from '@/theme';
@@ -23,6 +23,8 @@ export default function Scan() {
   const [decoding, setDecoding] = useState(false);
   const { resolve, scanning } = useScanAndOpen();
   const locked = useRef(false);
+  // The tab bar is hidden on this screen: back to where they came from, else Home.
+  const goBack = () => (router.canGoBack() ? router.back() : router.navigate('/(tabs)/home'));
 
   const onScanned = ({ data }: { data: string }) => {
     if (locked.current || scanning || decoding) return;
@@ -53,6 +55,7 @@ export default function Scan() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <View style={[styles.permissionHead, { paddingTop: insets.top + Spacing.base }]}>
+          <GlassBackButton onPress={goBack} />
           <Text variant="title">Scan waybill</Text>
         </View>
         <View style={styles.permission}>
@@ -140,8 +143,11 @@ export default function Scan() {
         </View>
       </View>
 
-      {/* The tab bar is hidden over the camera — this is the way out. */}
+      {/* The tab bar is hidden over the camera — back (left) and close (right) are the way out. */}
       <View style={[styles.topRow, { paddingTop: insets.top + Spacing.sm }]} pointerEvents="box-none">
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={12} onPress={goBack} style={styles.closeBtn}>
+          <Glyph name="arrow-back" size={24} color="#FFF" />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close scanner"
@@ -159,7 +165,7 @@ export default function Scan() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  permissionHead: { paddingHorizontal: Layout.screenPadding },
+  permissionHead: { paddingHorizontal: Layout.screenPadding, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   permission: { flex: 1, justifyContent: 'center' },
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
   titleZone: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Spacing.xl },
@@ -204,7 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctrlBtnActive: { backgroundColor: '#F57D1C' },
-  topRow: { position: 'absolute', top: 0, right: 0, paddingHorizontal: Layout.screenPadding },
+  topRow: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: Layout.screenPadding, flexDirection: 'row', justifyContent: 'space-between' },
   closeBtn: {
     width: 40,
     height: 40,

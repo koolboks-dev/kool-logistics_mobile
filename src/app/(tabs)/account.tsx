@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
@@ -6,7 +5,10 @@ import Animated from 'react-native-reanimated';
 
 import {
   Avatar,
+  BottomSheet,
   Card,
+  HeroCard,
+  HeroPane,
   Dialog,
   Divider,
   ListRow,
@@ -14,11 +16,13 @@ import {
   SegmentedControl,
   Text,
 } from '@/components/ui';
+import { Glyph, type GlyphName } from '@/components/icons/Glyph';
 import { Company } from '@/data/site';
+import { promptInstall, useInstall } from '@/lib/install';
 import { useRiderMeQuery } from '@/store/rider-api';
 import { useLocationSharing } from '@/store/location';
 import { useSession } from '@/store/session';
-import { Spacing, useTheme, type ThemePreference } from '@/theme';
+import { SlateGlass, Spacing, useTheme, type ThemePreference } from '@/theme';
 
 export default function Account() {
   const router = useRouter();
@@ -28,6 +32,9 @@ export default function Account() {
   const { data: meData, refetch } = useRiderMeQuery();
 
   const [confirmOut, setConfirmOut] = useState(false);
+  const install = useInstall();
+  const [installGuide, setInstallGuide] = useState(false);
+  const { colors: c } = useTheme();
 
   const rider = meData?.rider;
   const name = rider?.name || user?.name || 'Rider';
@@ -44,32 +51,46 @@ export default function Account() {
           await refetch();
         }}
       >
-        {/* ---- Profile Card ---- */}
+        {/* ---- Profile: the slate-glass hero, like Home's duty card ---- */}
         <Animated.View>
-          <Card padded={false} style={styles.profileCard}>
-            <View style={styles.banner}>
-              <Image
-                source={require('@/assets/images/site/hero-2.jpg')}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                transition={250}
-              />
-              <View style={styles.bannerScrim} />
-            </View>
-
+          <HeroCard>
             <View style={styles.profile}>
-              <Avatar name={name} size={58} uri={rider?.photo_url || undefined} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="subheading">{name}</Text>
-                <Text variant="caption" tone="secondary">
-                  {riderCode}
+              <Avatar name={name} size={64} uri={rider?.photo_url || undefined} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text variant="subheading" style={{ color: SlateGlass.text }}>
+                  {name}
                 </Text>
-                <Text variant="caption" tone="muted">
-                  {email} · {phone}
+                <Text variant="caption" style={{ color: SlateGlass.muted }} numberOfLines={1}>
+                  {email}
+                </Text>
+                <Text variant="caption" style={{ color: SlateGlass.muted }} numberOfLines={1}>
+                  {phone}
                 </Text>
               </View>
             </View>
-          </Card>
+            <View style={styles.chips}>
+              <HeroPane style={styles.chip}>
+                <View style={[styles.dot, { backgroundColor: rider?.is_available ? '#34D399' : 'rgba(255,255,255,0.45)' }]} />
+                <Text variant="caption" style={{ color: SlateGlass.text }}>
+                  {rider?.is_available ? 'On duty' : 'Off duty'}
+                </Text>
+              </HeroPane>
+              <HeroPane style={styles.chip}>
+                <Glyph name="person-outline" size={14} color={SlateGlass.muted} />
+                <Text variant="caption" style={{ color: SlateGlass.text }}>
+                  {riderCode}
+                </Text>
+              </HeroPane>
+              {rider?.vehicle_type ? (
+                <HeroPane style={styles.chip}>
+                  <Glyph name="bicycle-outline" size={14} color={SlateGlass.muted} />
+                  <Text variant="caption" style={{ color: SlateGlass.text, textTransform: 'capitalize' }}>
+                    {rider.vehicle_type}
+                  </Text>
+                </HeroPane>
+              ) : null}
+            </View>
+          </HeroCard>
         </Animated.View>
 
         {/* ---- Vehicle & Territory ---- */}
@@ -141,6 +162,34 @@ export default function Account() {
           </Card>
         </Animated.View>
 
+        {/* ---- App (web version only: install it on the phone) ---- */}
+        {install !== 'native' && (
+          <Animated.View style={{ gap: Spacing.md }}>
+            <Text variant="label" tone="muted">
+              App
+            </Text>
+            <Card padded={false}>
+              <ListRow
+                icon="download-outline"
+                title={install === 'installed' ? 'App installed' : 'Install app'}
+                subtitle={
+                  install === 'installed'
+                    ? 'You are using the installed app'
+                    : 'Add KOOL Logistics to your home screen, like any app'
+                }
+                onPress={
+                  install === 'installed'
+                    ? undefined
+                    : async () => {
+                        if (install === 'prompt' && (await promptInstall())) return;
+                        if (install !== 'prompt') setInstallGuide(true);
+                      }
+                }
+              />
+            </Card>
+          </Animated.View>
+        )}
+
         {/* ---- Appearance ---- */}
         <Animated.View style={{ gap: Spacing.md }}>
           <Text variant="label" tone="muted">
@@ -205,6 +254,37 @@ export default function Account() {
         </Text>
       </ScreenScroll>
 
+      <BottomSheet visible={installGuide} onClose={() => setInstallGuide(false)} title="Install KOOL Logistics">
+        <View style={{ gap: Spacing.base, paddingBottom: Spacing.base }}>
+          {(install === 'ios'
+            ? [
+                { icon: 'share-outline', text: 'Tap the Share button in Safari (the square with an arrow).' },
+                { icon: 'download-outline', text: 'Scroll down and tap “Add to Home Screen”, then “Add”.' },
+                { icon: 'checkmark-circle', text: 'Open KOOL Logistics from your home screen: full screen, like any app.' },
+              ]
+            : [
+                { icon: 'settings-outline', text: 'Open your browser menu (⋮ at the top right in Chrome).' },
+                { icon: 'download-outline', text: 'Tap “Install app” or “Add to Home screen”.' },
+                { icon: 'checkmark-circle', text: 'Open KOOL Logistics from your home screen: full screen, like any app.' },
+              ]
+          ).map((step, i) => (
+            <View key={i} style={styles.step}>
+              <View style={[styles.stepIcon, { backgroundColor: c.brandSoft }]}>
+                <Glyph name={step.icon as GlyphName} size={20} color={c.brand} />
+              </View>
+              <Text variant="body" style={{ flex: 1 }}>
+                {step.text}
+              </Text>
+            </View>
+          ))}
+          {install === 'ios' && (
+            <Text variant="caption" tone="muted">
+              On iPhone this only works in Safari.
+            </Text>
+          )}
+        </View>
+      </BottomSheet>
+
       <Dialog
         visible={confirmOut}
         onClose={() => setConfirmOut(false)}
@@ -224,15 +304,10 @@ export default function Account() {
 
 const styles = StyleSheet.create({
   scroll: { gap: Spacing.xl },
-  profileCard: { overflow: 'hidden' },
-  banner: { height: 110 },
-  bannerScrim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.18)',
-  },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.base, padding: Spacing.base },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.base },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: Spacing.md, borderRadius: 999 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  stepIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

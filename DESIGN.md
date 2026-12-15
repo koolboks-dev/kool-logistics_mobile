@@ -172,6 +172,12 @@ which renders a flat translucent view and no blur at all. `GlassSurface` sets
 `dimezisBlurViewSdk31Plus` so Android 12+ gets a real blur and older devices
 degrade gracefully. Never use `BlurView` directly — go through `GlassSurface`.
 
+**Web: the content must sit above the glass layers.** The blur and tint layers
+are absolutely positioned, so on the web they paint over un-positioned content
+(a bare icon `<svg>` disappeared under the back button's glass). `GlassSurface`
+marks the surface and its layers with `data-glass` / `data-glass-layer`, and
+`src/app/+html.tsx` lifts everything else above them.
+
 ---
 
 ## 6b. Appearance
@@ -248,12 +254,12 @@ neighbours.
 
 `src/components/ui`, exported through its barrel.
 
-**Primitives** — `Text` `Button` `IconButton` `Card` `Divider` `GlassSurface`
+**Primitives** — `Text` `Button` `IconButton` `Card` `Divider` `GlassSurface` `HeroCard` / `HeroPane` (the dark slate-glass card from Home's duty card; one per screen, for its headline content: Home, Track, Account)
 **Inputs** — `Input` `PinInput` `SearchBar` `Select` `Chip` `Switch` `SegmentedControl`
 **Data** — `DetailRow` `Accordion` `Timeline` `OrderCard` `ListRow` `Avatar` `StatusPill` `Badge` `Pagination` `ProgressBar`
 **Feedback** — `SuccessCheck` `EmptyState` `Skeleton` `Toast`
 **Overlays** — `BottomSheet` `Dialog`
-**Navigation** — `TabBar` `ScreenScroll` `GlassBackButton`
+**Navigation** — `TabBar` (a brandSoft pill grows behind the active icon) `ScreenScroll` `GlassBackButton`
 
 Adding one: build it in `src/components/ui`, take colors from `useColors()`,
 take every dimension from tokens, add press animation + haptics if interactive,
