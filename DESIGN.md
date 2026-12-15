@@ -254,9 +254,9 @@ neighbours.
 
 `src/components/ui`, exported through its barrel.
 
-**Primitives** — `Text` `Button` `IconButton` `Card` `Divider` `GlassSurface` `HeroCard` / `HeroPane` (the dark slate-glass card from Home's duty card; one per screen, for its headline content: Home, Track, Account)
+**Primitives** — `Text` `Button` `IconButton` `Card` `Divider` `GlassSurface` `HeroCard` / `HeroPane` (the dark slate-glass card from Home's duty card; one per screen, for its headline content: Home, Orders, Track, Account)
 **Inputs** — `Input` `PinInput` `SearchBar` `Select` `Chip` `Switch` `SegmentedControl`
-**Data** — `DetailRow` `Accordion` `Timeline` `OrderCard` `ListRow` `Avatar` `StatusPill` `Badge` `Pagination` `ProgressBar`
+**Data** — `CountPill` / `SectionTitle` (a section title with a neutral count: "Up next  2", Orders' day headings) `DetailRow` `Accordion` `Timeline` `OrderCard` `ListRow` `Avatar` `StatusPill` `Badge` `Pagination` `ProgressBar`
 **Feedback** — `SuccessCheck` `EmptyState` `Skeleton` `Toast`
 **Overlays** — `BottomSheet` `Dialog`
 **Navigation** — `TabBar` (a brandSoft pill grows behind the active icon) `ScreenScroll` `GlassBackButton`
