@@ -21,7 +21,7 @@ const MAX_PHOTOS = 3;
 /**
  * Pickup check (parcel bookings): before marking a parcel picked up, the
  * rider counts the packages, rates the package and packaging condition and
- * takes at least one photo. A short count or damage needs a note — the
+ * can add photos (optional). A short count or damage needs a note — the
  * delivery still goes ahead and dispatch is told.
  */
 export function PickupCheckModal({
@@ -66,7 +66,6 @@ export function PickupCheckModal({
   const submit = async () => {
     if (count === '') return toast.show('Enter how many packages you collected.', 'error');
     if (!pkg || !packaging) return toast.show('Rate the package and the packaging.', 'error');
-    if (photos.length === 0) return toast.show('Take at least one photo of the package.', 'error');
     if (needsNote && notes.trim().length < 3) {
       return toast.show(countOff ? 'Add a note about the different count.' : 'Add a note describing the damage.', 'error');
     }
@@ -148,7 +147,7 @@ export function PickupCheckModal({
 
             <View style={{ gap: Spacing.xs }}>
               <Text variant="label" tone="muted">
-                Photos (at least 1, up to {MAX_PHOTOS})
+                Photos (optional, up to {MAX_PHOTOS})
               </Text>
               {photos.length > 0 ? (
                 <View style={{ flexDirection: 'row', gap: Spacing.sm }}>

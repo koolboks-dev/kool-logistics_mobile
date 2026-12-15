@@ -34,7 +34,8 @@ const marketFor = (dial: string): Market => (dial === '+254' ? 'KE' : 'NG');
  *   1. Account  — email + phone → a 6-digit code is sent
  *   2. Verify   — the code creates the account and signs it in
  *   3. Password — used to sign in to the app and the web
- * The session guard then takes the new rider to onboarding.
+ * The session guard then takes the new rider to the dashboard; onboarding
+ * details are optional and can be finished later from Account.
  */
 export default function SignUp() {
   const router = useRouter();
@@ -122,8 +123,8 @@ export default function SignUp() {
     try {
       await savePassword({ password }).unwrap();
       setFinishing(true);
-      toast.show('Account created — now tell us about yourself', 'success');
-      await startSession(); // the session guard opens onboarding
+      toast.show('Account created — welcome!', 'success');
+      await startSession(); // the session guard opens the dashboard
     } catch (err) {
       setFinishing(false);
       toast.show(apiErrorMessage(err, "We couldn't save your password. Please try again."), 'error');
