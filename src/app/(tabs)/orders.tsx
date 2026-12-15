@@ -3,9 +3,14 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
+import { CompletedIcon, StackIcon } from '@/components/icons';
+import { Glyph } from '@/components/icons/Glyph';
 import {
   EmptyState,
+  HeroCard,
+  HeroPane,
   OrderCard,
+  SectionTitle,
   Pagination,
   SearchBar,
   SegmentedControl,
@@ -16,15 +21,39 @@ import {
 } from '@/components/ui';
 import { cardMeta, deliveryRef, dropoffAddress, isFreezerDelivery } from '@/lib/delivery';
 import { useAssignedDeliveriesQuery, type RiderDelivery } from '@/store/rider-api';
-import { Motion, Spacing } from '@/theme';
+import { Motion, Palette, SlateGlass, Spacing } from '@/theme';
 
 const PAGE_SIZE = 8;
 
-const FILTERS = [
-  { label: 'Active', value: 'active' },
-  { label: 'Completed', value: 'closed' },
-  { label: 'All', value: 'all' },
-];
+/** When a delivery happened, for grouping and the "today / this week" counts. */
+const whenOf = (d: RiderDelivery) => d.delivered_at || d.closed_at || d.expected_delivery_at || d.assigned_at;
+
+const startOfDay = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+
+/** Delivered since midnight, and in the last 7 days. */
+function recentCounts(closed: RiderDelivery[]): { today: number; week: number } {
+  const now = Date.now();
+  const midnight = startOfDay(new Date(now));
+  let today = 0;
+  let week = 0;
+  for (const d of closed) {
+    const t = d.delivered_at ? new Date(d.delivered_at).getTime() : 0;
+    if (t >= midnight) today += 1;
+    if (t >= now - 7 * 86_400_000) week += 1;
+  }
+  return { today, week };
+}
+
+/** "Today", "Yesterday", or "Mon 14 Dec". */
+function dayLabel(iso: string | null): string {
+  if (!iso) return 'Earlier';
+  const t = new Date(iso);
+  const days = Math.round((startOfDay(new Date()) - startOfDay(t)) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days === -1) return 'Tomorrow';
+  return t.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
 
 export default function Orders() {
   const router = useRouter();
@@ -78,6 +107,15 @@ export default function Orders() {
     return list;
   }, [segment, activeList, closedList, allDeliveries, search]);
 
+  // The summary card: delivered today / in the last 7 days.
+  const { today, week } = useMemo(() => recentCounts(closedList), [closedList]);
+
+  const filters = [
+    { label: `Active${activeList.length ? ` · ${activeList.length}` : ''}`, value: 'active' },
+    { label: `Completed${closedList.length ? ` · ${closedList.length}` : ''}`, value: 'closed' },
+    { label: 'All', value: 'all' },
+  ];
+
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
@@ -93,20 +131,41 @@ export default function Orders() {
   };
 
   return (
-    <ScreenScroll
-      title="Delivery history"
-      contentContainerStyle={styles.scroll}
-      onRefresh={onRefresh}
-    >
+    <ScreenScroll title="Orders" contentContainerStyle={styles.scroll} onRefresh={onRefresh}>
+      {/* ---- Summary: the slate-glass card, like Home's duty card ---- */}
+      <HeroCard style={{ gap: Spacing.base }}>
+        <View style={{ gap: 2 }}>
+          <Text variant="caption" style={{ color: SlateGlass.muted }}>
+            Your deliveries
+          </Text>
+          <Text variant="heading" style={{ color: SlateGlass.text }}>
+            {activeList.length
+              ? `${activeList.length} on the go`
+              : today
+                ? `${today} delivered today`
+                : 'All clear for now'}
+          </Text>
+        </View>
+        <HeroPane style={styles.stats}>
+          <Stat icon={<StackIcon size={18} color={Palette.orange} />} value={activeList.length} label="Active" />
+          <View style={styles.statLine} />
+          <Stat icon={<CompletedIcon size={18} color="#3DDC97" />} value={today} label="Today" />
+          <View style={styles.statLine} />
+          <Stat icon={<Glyph name="checkmark-done" size={18} color="rgba(255,255,255,0.85)" />} value={week} label="This week" />
+        </HeroPane>
+      </HeroCard>
+
       <SearchBar value={search} onChangeText={reset(setSearch)} placeholder="Search order number, customer or address" />
 
-      <SegmentedControl segments={FILTERS} value={segment} onChange={reset(setSegment)} />
+      <SegmentedControl segments={filters} value={segment} onChange={reset(setSegment)} />
 
-      <View style={styles.countRow}>
-        <Text variant="caption" tone="secondary">
-          {filtered.length} {filtered.length === 1 ? 'delivery' : 'deliveries'}
-        </Text>
-      </View>
+      {search ? (
+        <View style={styles.countRow}>
+          <Text variant="caption" tone="secondary">
+            {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
+          </Text>
+        </View>
+      ) : null}
 
       {(segment === 'active' ? loadingActive : segment === 'closed' ? loadingClosed : loadingActive || loadingClosed) ? (
         <SkeletonList count={4} />
@@ -132,11 +191,22 @@ export default function Orders() {
         />
       ) : (
         <Animated.View layout={LinearTransition.duration(Motion.base)} style={styles.list}>
-          {visible.map((d, i) => (
+          {visible.map((d, i) => {
+            // Completed and All: a heading for each day ("Today", "Yesterday", "Mon 14 Dec").
+            const label = segment === 'active' ? null : dayLabel(whenOf(d));
+            const showHead = label !== null && (i === 0 || dayLabel(whenOf(visible[i - 1])) !== label);
+            const groupCount = showHead ? visible.filter((x) => dayLabel(whenOf(x)) === label).length : 0;
+            return (
             <Animated.View
               key={d.delivery_id}
               layout={LinearTransition.duration(Motion.base)}
+              style={{ gap: Spacing.md }}
             >
+              {showHead ? (
+                <View style={[styles.dayHead, i > 0 && { marginTop: Spacing.sm }]}>
+                  <SectionTitle title={label!} count={groupCount} variant="label" />
+                </View>
+              ) : null}
               <OrderCard
                 order={{
                   id: d.delivery_id,
@@ -151,7 +221,8 @@ export default function Orders() {
                 onPress={() => router.push(`/order/${d.delivery_id}`)}
               />
             </Animated.View>
-          ))}
+            );
+          })}
         </Animated.View>
       )}
 
@@ -160,8 +231,26 @@ export default function Orders() {
   );
 }
 
+function Stat({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) {
+  return (
+    <View style={styles.stat}>
+      {icon}
+      <Text variant="title" style={{ color: SlateGlass.text, marginTop: 6 }}>
+        {value}
+      </Text>
+      <Text variant="caption" style={{ color: SlateGlass.muted }} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   scroll: { gap: Spacing.base },
   countRow: { paddingHorizontal: Spacing.xs },
   list: { gap: Spacing.md },
+  dayHead: { paddingHorizontal: Spacing.xs },
+  stats: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: Spacing.md },
+  stat: { flex: 1, alignItems: 'flex-start', paddingHorizontal: Spacing.sm },
+  statLine: { width: 1, backgroundColor: SlateGlass.line },
 });

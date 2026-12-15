@@ -1,8 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Line } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompletedIcon, StackIcon } from '@/components/icons';
@@ -16,7 +15,9 @@ import {
   DelayBadge,
   FreezerBadge,
   GlassSurface,
+  HeroCard,
   OrderCard,
+  SectionTitle,
   SkeletonList,
   SkeletonOrderCard,
   StatusPill,
@@ -44,7 +45,7 @@ import {
 } from '@/store/rider-api';
 import { useSession } from '@/store/session';
 import { useScanAndOpen } from '@/store/use-scan';
-import { Elevation, Layout, Palette, Radius, SlateGlass, Spacing, useTheme } from '@/theme';
+import { Layout, Palette, Radius, SlateGlass, Spacing, useTheme } from '@/theme';
 
 /**
  * The duty card: soft slate "liquid glass" (not pure black) in light and dark
@@ -204,31 +205,7 @@ export default function Home() {
         </View>
 
         {/* ---- Duty card ---- */}
-        <View style={[styles.hero, Elevation.md]}>
-          <LinearGradient colors={HERO.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          {/* Warm glow bleeding in from the top-right corner. */}
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-            <Defs>
-              <RadialGradient id="heroGlow" cx="92%" cy="0%" rx="70%" ry="80%">
-                <Stop offset="0" stopColor={Palette.orange} stopOpacity={0.45} />
-                <Stop offset="0.55" stopColor={Palette.orange} stopOpacity={0.08} />
-                <Stop offset="1" stopColor={Palette.orange} stopOpacity={0} />
-              </RadialGradient>
-              <RadialGradient id="heroCool" cx="0%" cy="100%" rx="60%" ry="60%">
-                <Stop offset="0" stopColor="#7DD3FC" stopOpacity={0.14} />
-                <Stop offset="1" stopColor="#7DD3FC" stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#heroGlow)" />
-            <Rect width="100%" height="100%" fill="url(#heroCool)" />
-          </Svg>
-          {/* Glossy sheen across the top half, like light on glass. */}
-          <LinearGradient
-            colors={HERO.sheen}
-            locations={[0, 0.45, 1]}
-            style={styles.heroSheen}
-            pointerEvents="none"
-          />
+        <HeroCard>
           <View style={styles.heroTop}>
             <View style={{ flex: 1, gap: 4 }}>
               <View style={styles.heroStatus}>
@@ -286,12 +263,12 @@ export default function Home() {
               </Pressable>
             )}
           </GlassSurface>
-        </View>
+        </HeroCard>
 
         {/* ---- Current delivery ---- */}
         <View style={styles.section}>
           <View style={styles.sectionHead}>
-            <Text variant="subheading">{current ? 'Current delivery' : 'Deliveries'}</Text>
+            <SectionTitle title={current ? 'Current delivery' : 'Deliveries'} />
             {activeCount > 0 && (
               <Pressable onPress={() => router.push('/(tabs)/orders')} hitSlop={10}>
                 <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
@@ -323,12 +300,7 @@ export default function Home() {
         {/* ---- Up next ---- */}
         {upNext.length > 0 && (
           <View style={styles.section}>
-            <Text variant="subheading">
-              Up next{' '}
-              <Text variant="subheading" tone="muted">
-                {upNext.length}
-              </Text>
-            </Text>
+            <SectionTitle title="Up next" count={upNext.length} />
             {loadingActive ? (
               <SkeletonList count={2} />
             ) : (
@@ -542,16 +514,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bellBadge: { position: 'absolute', top: -4, right: -4 },
-  hero: {
-    borderRadius: Radius.xl,
-    padding: Spacing.lg,
-    gap: Spacing.lg,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: HERO.edge,
-    backgroundColor: HERO.gradient[1],
-  },
-  heroSheen: { position: 'absolute', top: 0, left: 0, right: 0, height: '55%' },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
   heroStatus: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 8, height: 8, borderRadius: 4 },

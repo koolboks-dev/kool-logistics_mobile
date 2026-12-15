@@ -69,8 +69,10 @@ export function GlassSurface({
   }
 
   return (
-    <View style={[shell, style]} {...rest}>
-      {tint && <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />}
+    // Web: the glass layers are absolutely positioned, so they'd paint over un-positioned content
+    // (an icon's <svg>). `data-glass` lets +html.tsx lift the content above them.
+    <View style={[shell, style]} {...({ dataSet: { glass: 'surface' } } as object)} {...rest}>
+      {tint && <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} {...GLASS_LAYER} />}
       <BlurView
         intensity={intensity}
         tint={mode === 'dark' ? 'dark' : 'light'}
@@ -79,6 +81,7 @@ export function GlassSurface({
         // older devices off the expensive path.
         experimentalBlurMethod="dimezisBlurViewSdk31Plus"
         style={StyleSheet.absoluteFill}
+        {...GLASS_LAYER}
       />
       {/* Keeps contrast level with the iOS glass rendering. */}
       <View
@@ -86,10 +89,14 @@ export function GlassSurface({
           StyleSheet.absoluteFill,
           { backgroundColor: scheme === 'dark' ? 'rgba(15,23,42,0.6)' : scheme === 'light' ? 'rgba(255,255,255,0.6)' : colors.glassTint, opacity: tint ? 0.28 : 0.5 },
         ]}
+        {...GLASS_LAYER}
       />
       {children}
     </View>
   );
 }
+
+/** Marks a glass layer (web: +html.tsx keeps the surface's content above these). */
+const GLASS_LAYER = { dataSet: { glassLayer: '1' } } as object;
 
 export const liquidGlassSupported = isLiquidGlassAvailable;

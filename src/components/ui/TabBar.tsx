@@ -75,13 +75,20 @@ function TabButton({ tab, active, onPress }: { tab: TabItem; active: boolean; on
     transform: [{ scale: scale.value }, { translateY: -lift.value * 2 }],
   }));
 
+  // A soft brand pill grows in behind the active icon.
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: lift.value,
+    transform: [{ scaleX: 0.6 + lift.value * 0.4 }],
+  }));
+
   const labelStyle = useAnimatedStyle(() => ({
     opacity: withTiming(active ? 1 : 0.6, { duration: Motion.fast }),
   }));
 
   return (
     <Pressable onPress={onPress} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-      <View>
+      <View style={styles.iconWrap}>
+        <Animated.View style={[styles.pill, { backgroundColor: c.brandSoft }, pillStyle]} />
         <Animated.View style={iconStyle}>
           <Icon size={24} color={active ? c.brand : c.textSecondary} active={active} />
         </Animated.View>
@@ -123,5 +130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xs,
   },
   tab: { flex: 1, alignItems: 'center', gap: Spacing.xs, paddingVertical: 0 },
+  iconWrap: { alignItems: 'center', justifyContent: 'center', width: 56, height: 30 },
+  pill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: Radius.pill },
   badge: { position: 'absolute', top: -4, right: -8 },
 });

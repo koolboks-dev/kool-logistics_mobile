@@ -33,3 +33,5 @@ export * from './TabBar';
 export * from './Text';
 export * from './Timeline';
 export * from './Toast';
+export * from './HeroCard';
+export * from './CountPill';

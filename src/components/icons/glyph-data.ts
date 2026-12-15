@@ -97,6 +97,10 @@ export const GLYPHS = {
     { circle: [12, 12, 3] },
     { d: 'M12 2.8l1.6 2.3 2.8-.6.6 2.8 2.3 1.6-1.2 2.6 1.2 2.6-2.3 1.6-.6 2.8-2.8-.6L12 21.2l-1.6-2.3-2.8.6-.6-2.8-2.3-1.6L5.9 12 4.7 9.4 7 7.8l.6-2.8 2.8.6L12 2.8Z' },
   ],
+  // Install the app: a phone with a download arrow
+  'download-outline': [{ rect: [6.5, 2.5, 11, 19, 2.2] }, { d: 'M12 7.5v7M9 11.5l3 3 3-3' }, { d: 'M10.5 18.5h3' }],
+  // iPhone's Share symbol (Add to Home Screen lives under it)
+  'share-outline': [{ d: 'M12 3.5v11M8.5 7 12 3.5 15.5 7' }, { d: 'M8 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16' }],
 } as const satisfies Record<string, readonly GlyphPart[]>;
 
 export type GlyphName = keyof typeof GLYPHS;

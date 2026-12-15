@@ -24,12 +24,14 @@ import {
   Card,
   DelayBadge,
   Dialog,
-  Divider,
   EmptyState,
   FreezerBadge,
+  HeroCard,
+  HeroPane,
   Input,
   PinInput,
   ScreenScroll,
+  SectionTitle,
   Skeleton,
   SkeletonOrderCard,
   StatusPill,
@@ -37,6 +39,7 @@ import {
   Text,
   Timeline,
   useToast,
+  type TimelineStep,
 } from '@/components/ui';
 import {
   callPhone,
@@ -60,7 +63,7 @@ import {
   useUploadPodPhotoMutation,
   type RiderStage,
 } from '@/store/rider-api';
-import { Radius, Spacing, useTheme } from '@/theme';
+import { Palette, Radius, SlateGlass, Spacing, useTheme } from '@/theme';
 
 /** Shown when the backend rejects the serial (400 serial_mismatch). */
 const SERIAL_MISMATCH_MSG = "This serial doesn't match the freezer allocated to this delivery.";
@@ -412,60 +415,65 @@ export default function OrderDetail() {
           </View>
         )}
 
-        {/* ---- Top Order Card ---- */}
+        {/* ---- Top: the slate-glass hero (like Home's duty card) with the stage progress ---- */}
         <Animated.View>
-          <Card>
-            <View style={{ gap: Spacing.xs }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <HeroCard style={{ gap: Spacing.base }}>
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
                 {freezer ? (
                   <FreezerBadge label="Freezer deployment" />
                 ) : (
-                  <Text variant="caption" tone="muted">
-                    REFERENCE
+                  <Text variant="caption" style={{ color: SlateGlass.muted, letterSpacing: 0.6 }}>
+                    ORDER
                   </Text>
                 )}
                 {delivery.is_delayed && <DelayBadge />}
               </View>
+              <Text variant="heading" style={{ color: SlateGlass.text }}>
+                {freezer ? modelName : `#${delivery.order_number || delivery.delivery_id.slice(0, 8)}`}
+              </Text>
               {freezer ? (
-                <>
-                  <Text variant="heading">{modelName}</Text>
-                  {fz?.serial_number ? (
-                    <Text variant="caption" tone="secondary">
-                      Serial {fz.serial_number}
-                    </Text>
-                  ) : null}
-                  <Text variant="caption" tone="secondary">
-                    Collect from {delivery.pickup.name || fz?.depot_name || 'the depot'} · install at{' '}
-                    {delivery.dropoff.name || delivery.customer?.name || 'the retailer'}
-                  </Text>
-                  <Text variant="caption" tone="secondary">
-                    Assigned {dayTime(delivery.assigned_at)}
-                  </Text>
-                </>
+                <Text variant="caption" style={{ color: SlateGlass.muted }}>
+                  {fz?.serial_number ? `Serial ${fz.serial_number} · ` : ''}
+                  {delivery.pickup.name || fz?.depot_name || 'Depot'} → {delivery.dropoff.name || delivery.customer?.name || 'Retailer'}
+                </Text>
               ) : (
-                <>
-                  <Text variant="heading">#{delivery.order_number || delivery.delivery_id.slice(0, 8)}</Text>
-                  <Text variant="caption" tone="secondary">
-                    Assigned {dayTime(delivery.assigned_at)}
-                    {delivery.items_count
-                      ? ` · ${delivery.items_count} item${delivery.items_count === 1 ? '' : 's'}`
-                      : ''}
-                  </Text>
-                </>
+                <Text variant="caption" style={{ color: SlateGlass.muted }}>
+                  {delivery.pickup.name || 'Pickup'} → {delivery.customer?.name || delivery.dropoff.name || 'Retailer'}
+                  {delivery.items_count ? ` · ${delivery.items_count} item${delivery.items_count === 1 ? '' : 's'}` : ''}
+                </Text>
               )}
-              {delivery.expected_delivery_at ? (
-                <Text variant="caption" tone={delivery.is_delayed ? 'danger' : 'secondary'}>
-                  {expectedLabel(delivery)}
-                  {delivery.is_delayed ? '' : ` · ${dayTime(delivery.expected_delivery_at)}`}
-                </Text>
-              ) : null}
-              {delivery.exception ? (
-                <Text variant="caption" tone="danger">
-                  Problem reported: {delivery.exception.reason || delivery.exception.note}
-                </Text>
-              ) : null}
             </View>
-          </Card>
+
+            <StageProgress steps={stageTimeline(delivery).slice(0, 4)} />
+
+            <HeroPane style={styles.heroTimes}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="caption" style={{ color: SlateGlass.muted }}>
+                  Assigned
+                </Text>
+                <Text variant="caption" style={{ color: SlateGlass.text, fontWeight: '600' }}>
+                  {dayTime(delivery.assigned_at) || '—'}
+                </Text>
+              </View>
+              {delivery.expected_delivery_at ? (
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="caption" style={{ color: SlateGlass.muted }}>
+                    {delivery.is_delayed ? 'Overdue' : 'Due'}
+                  </Text>
+                  <Text variant="caption" style={{ color: delivery.is_delayed ? '#FCA5A5' : SlateGlass.text, fontWeight: '600' }}>
+                    {delivery.is_delayed ? expectedLabel(delivery) : dayTime(delivery.expected_delivery_at)}
+                  </Text>
+                </View>
+              ) : null}
+            </HeroPane>
+
+            {delivery.exception ? (
+              <Text variant="caption" style={{ color: '#FCA5A5' }}>
+                Problem reported: {delivery.exception.reason || delivery.exception.note}
+              </Text>
+            ) : null}
+          </HeroCard>
         </Animated.View>
 
         {/* ---- Next Action Callout ---- */}
@@ -514,11 +522,15 @@ export default function OrderDetail() {
         <Animated.View>
           <Card>
             <View style={{ gap: Spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
-                <Glyph name="cube-outline" size={18} color={colors.brand} />
-                <Text variant="label" tone="muted">
-                  {freezer ? 'Pickup (depot)' : 'Pickup (wholesaler)'}
-                </Text>
+              <View style={styles.sectionHead}>
+                <View style={[styles.iconWell, { backgroundColor: colors.brandSoft }]}>
+                  <Glyph name="cube-outline" size={18} color={colors.brand} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text variant="label" tone="muted">
+                    Stop 1 · {freezer ? 'Collect from the depot' : 'Pick up'}
+                  </Text>
+                </View>
               </View>
 
               <View style={{ gap: 2 }}>
@@ -587,11 +599,15 @@ export default function OrderDetail() {
         <Animated.View>
           <Card>
             <View style={{ gap: Spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
-                <Glyph name="location-outline" size={18} color={colors.success} />
-                <Text variant="label" tone="muted">
-                  {freezer ? 'Install at (retailer)' : 'Drop-off (retailer)'}
-                </Text>
+              <View style={styles.sectionHead}>
+                <View style={[styles.iconWell, { backgroundColor: colors.successSoft }]}>
+                  <Glyph name="location-outline" size={18} color={colors.success} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text variant="label" tone="muted">
+                    Stop 2 · {freezer ? 'Install at the retailer' : 'Drop off at the retailer'}
+                  </Text>
+                </View>
               </View>
 
               <View style={{ gap: 2 }}>
@@ -657,12 +673,11 @@ export default function OrderDetail() {
 
         {/* ---- Items List ---- */}
         <Animated.View>
+          <View style={styles.outsideTitle}>
+            <SectionTitle title={freezer ? 'Freezer' : 'Items'} count={freezer ? undefined : delivery.items_count} variant="label" />
+          </View>
           <Card>
             <View style={{ gap: Spacing.sm }}>
-              <Text variant="label" tone="muted">
-                {freezer ? 'Freezer' : `Items (${delivery.items_count})`}
-              </Text>
-              <Divider />
               {delivery.items?.map((item, idx) => (
                 <View key={idx} style={styles.itemRow}>
                   <Text variant="body" style={{ flex: 1 }}>
@@ -688,11 +703,11 @@ export default function OrderDetail() {
 
         {/* ---- Timeline ---- */}
         <Animated.View>
+          <View style={styles.outsideTitle}>
+            <SectionTitle title={freezer ? 'Deployment progress' : 'Delivery progress'} variant="label" />
+          </View>
           <Card>
             <View style={{ gap: Spacing.sm }}>
-              <Text variant="label" tone="muted">
-                {freezer ? 'Deployment progress' : 'Delivery progress'}
-              </Text>
               <Timeline steps={timelineSteps} />
             </View>
           </Card>
@@ -1032,7 +1047,72 @@ export default function OrderDetail() {
   );
 }
 
+/** Short labels under the hero's progress bar (the timeline below has the full wording). */
+const SHORT_STAGE: Record<string, string> = {
+  'Assigned to you': 'Assigned',
+  'Heading to pickup': 'To pickup',
+  'Heading to depot': 'To depot',
+  'Picked up': 'Picked up',
+  'Freezer collected': 'Collected',
+  Delivered: 'Delivered',
+  Installed: 'Installed',
+};
+
+/** Four segments (assigned → heading to pickup → collected → delivered): done orange, the current one half lit. */
+function StageProgress({ steps }: { steps: TimelineStep[] }) {
+  const current = steps.findIndex((st) => st.state === 'current');
+  const done = steps.filter((st) => st.state === 'done').length;
+  const failed = steps.some((st) => st.state === 'failed');
+  const caption = failed
+    ? 'Stopped'
+    : done >= steps.length
+      ? 'Completed'
+      : `${done} of ${steps.length} done · Next: ${SHORT_STAGE[steps[current >= 0 ? current : done]?.title] ?? ''}`;
+  return (
+    <View style={{ gap: Spacing.sm }}>
+      <View style={styles.progressRow}>
+        {steps.map((st, i) => (
+          <View
+            key={st.title}
+            style={[
+              styles.progressSeg,
+              {
+                backgroundColor:
+                  st.state === 'done' ? Palette.orange : st.state === 'current' ? 'rgba(245,126,22,0.45)' : SlateGlass.line,
+              },
+              i === current && styles.progressCurrent,
+            ]}
+          />
+        ))}
+      </View>
+      <View style={styles.progressLabels}>
+        {steps.map((st) => (
+          <Text
+            key={st.title}
+            variant="caption"
+            numberOfLines={1}
+            style={{ flex: 1, fontSize: 11, color: st.state === 'upcoming' ? SlateGlass.muted : SlateGlass.text }}
+          >
+            {SHORT_STAGE[st.title] ?? st.title}
+          </Text>
+        ))}
+      </View>
+      <Text variant="caption" style={{ color: SlateGlass.muted }}>
+        {caption}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  heroTimes: { flexDirection: 'row', gap: Spacing.base },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  iconWell: { width: 36, height: 36, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
+  outsideTitle: { paddingHorizontal: Spacing.xs, marginBottom: Spacing.sm },
+  progressRow: { flexDirection: 'row', gap: 6 },
+  progressSeg: { flex: 1, height: 6, borderRadius: Radius.pill },
+  progressCurrent: { borderWidth: 1, borderColor: Palette.orange },
+  progressLabels: { flexDirection: 'row', gap: 6 },
   scroll: { gap: Spacing.base, paddingBottom: Spacing.xxl },
   delayBanner: {
     flexDirection: 'row',
