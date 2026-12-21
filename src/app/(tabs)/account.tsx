@@ -132,6 +132,16 @@ export default function Account() {
           </Card>
         </Animated.View>
 
+        {/* ---- Vehicle ---- */}
+        <Animated.View style={{ gap: Spacing.md }}>
+          <Text variant="label" tone="muted">
+            Vehicle
+          </Text>
+          <Card padded={false}>
+            <ListRow icon="fuel-outline" title="Fuel" subtitle="Log a fill-up with the receipt, and see your fuel log" onPress={() => router.push('/fuel')} />
+          </Card>
+        </Animated.View>
+
         {/* ---- Security ---- */}
         <Animated.View style={{ gap: Spacing.md }}>
           <Text variant="label" tone="muted">
