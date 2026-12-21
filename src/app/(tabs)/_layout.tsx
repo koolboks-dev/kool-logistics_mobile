@@ -12,6 +12,7 @@ export default function TabsLayout() {
     { key: 'orders', label: 'Orders', icon: 'package' },
     { key: 'scan', label: 'Scan', icon: 'scan' },
     { key: 'track', label: 'Track', icon: 'track' },
+    { key: 'attendance', label: 'Clock in', icon: 'clock' },
     { key: 'account', label: 'Account', icon: 'user' },
   ];
 
@@ -41,6 +42,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="orders" />
       <Tabs.Screen name="scan" />
       <Tabs.Screen name="track" />
+      <Tabs.Screen name="attendance" />
       <Tabs.Screen name="account" />
     </Tabs>
   );

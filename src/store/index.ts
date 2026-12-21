@@ -9,10 +9,11 @@ import { configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
 
 import { baseApi } from './base-api';
+import { crmApi } from './crm-api';
 
 export const store = configureStore({
-  reducer: { [baseApi.reducerPath]: baseApi.reducer },
-  middleware: (getDefault) => getDefault().concat(baseApi.middleware),
+  reducer: { [baseApi.reducerPath]: baseApi.reducer, [crmApi.reducerPath]: crmApi.reducer },
+  middleware: (getDefault) => getDefault().concat(baseApi.middleware, crmApi.middleware),
 });
 
 // Enables refetchOnFocus / refetchOnReconnect for queries that opt in.

@@ -199,6 +199,16 @@ export function QrPatternIcon({ size = 132, color = '#111519', ...rest }: SvgPro
 }
 
 
+export function ClockIcon({ size = 24, color = '#000', active, ...rest }: IconProps) {
+  return (
+    <Svg {...base(size)} {...rest}>
+      {/* A clock face: clocking in for the day */}
+      <Circle cx={12} cy={12} r={8.6} {...stroke(color)} fill={active ? color : 'none'} fillOpacity={active ? 0.16 : 0} />
+      <Path d="M12 7.6V12l3 1.9" {...stroke(color)} />
+    </Svg>
+  );
+}
+
 export function TrackIcon({ size = 24, color = '#000', active, ...rest }: IconProps) {
   return (
     <Svg {...base(size)} {...rest}>
@@ -253,6 +263,7 @@ export const Icons = {
   deliveries: DeliveriesIcon,
   newTask: NewTaskIcon,
   track: TrackIcon,
+  clock: ClockIcon,
 };
 
 export type IconName = keyof typeof Icons;
